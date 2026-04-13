@@ -16,13 +16,11 @@ Small changes stay small. High-risk changes get traceability, review, gate, benc
 
 Copy this prompt into your AI coding agent:
 
-Replace `<ANCHOR_DEVELOPMENT_GITHUB_REPO_URL>` with this repository's GitHub URL, for example `https://github.com/<owner>/anchor-development`.
-
 ```text
 Set up Anchor Development for this project.
 
 Source repository:
-<ANCHOR_DEVELOPMENT_GITHUB_REPO_URL>
+https://github.com/m24927605/anchor-development
 
 Please do the following:
 
