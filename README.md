@@ -37,6 +37,7 @@ Please do the following:
    - The relevant loader file exists.
    - The loader tells the agent to classify task risk first.
    - The loader only applies the full Anchor Development process for Tier 2 or Tier 3 work.
+   - The loader gates Tier 2 and Tier 3 implementation on Intent, Design, and Planned Implementation anchors before code changes begin.
    - Tier 0 and Tier 1 work remains lightweight.
 
 Do not overwrite existing project instruction files blindly. If `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, or equivalent instruction files already exist, merge the Anchor Development loader into them while preserving existing project rules.
@@ -62,9 +63,10 @@ The loader tells the agent to:
 
 1. Classify the task risk.
 2. Keep Tier 0 and Tier 1 work lightweight.
-3. Read `docs/ANCHOR_DEVELOPMENT.md` only for Tier 2 or Tier 3 work.
-4. Use the smallest workflow that gives verifiable evidence.
-5. State what changed and what was verified before finishing.
+3. Treat `docs/ANCHOR_DEVELOPMENT.md` as a required execution contract for Tier 2 or Tier 3 work.
+4. Stop before Tier 2 or Tier 3 code changes until Intent, Design, and Planned Implementation anchors exist and the plan is confirmed.
+5. Use the smallest workflow that gives verifiable evidence.
+6. State what changed and what was verified before finishing.
 
 ## Risk Tiers
 
@@ -72,5 +74,5 @@ The loader tells the agent to:
 |------|---------|----------------|
 | Tier 0 | Trivial edits | Do not load the full spec. Make the change and verify if relevant. |
 | Tier 1 | Normal development | Keep it lightweight. Use intent, change, and local verification anchors. |
-| Tier 2 | High-risk changes | Read `docs/ANCHOR_DEVELOPMENT.md` and use design, review, and gate anchors. |
-| Tier 3 | Release, benchmark, or production-impacting changes | Use the full anchor chain, including release, benchmark, and cost-control evidence. |
+| Tier 2 | High-risk changes | Stop before code changes, read `docs/ANCHOR_DEVELOPMENT.md`, and create Intent, Design, and Planned Implementation anchors before entering Change. |
+| Tier 3 | Release, benchmark, or production-impacting changes | Stop before code changes, create the full anchor chain, and include release, benchmark, and cost-control evidence. |

@@ -4,7 +4,7 @@ Before any development task, classify the task risk.
 
 Do not read `docs/ANCHOR_DEVELOPMENT.md` for Tier 0 or Tier 1 tasks unless the user explicitly asks for Anchor Development.
 
-Read `docs/ANCHOR_DEVELOPMENT.md` before implementing Tier 2 or Tier 3 tasks.
+For Tier 2 or Tier 3 tasks, `docs/ANCHOR_DEVELOPMENT.md` is a required execution contract, not background reading.
 
 Risk tiers:
 
@@ -22,14 +22,20 @@ For Tier 0 and Tier 1:
 
 For Tier 2 and Tier 3:
 
-- Read `docs/ANCHOR_DEVELOPMENT.md`.
-- Use the full anchor chain where applicable:
+- STOP. Before writing or editing code, read `docs/ANCHOR_DEVELOPMENT.md`.
+- Create or update these anchors before starting implementation:
+  - Intent anchor with problem, motivation, scope, and acceptance criteria.
+  - Design anchor with approach, affected components, risks, and trade-offs.
+  - Planned implementation anchor with the logical change sequence, expected files, review focus, and gate for each change.
+- Get user confirmation on the planned implementation anchor before entering the Change stage.
+- Use the full anchor chain:
 
   ```text
-  Intent -> Design -> Change -> Review -> Gate -> Release Evidence
+  Intent -> Design -> Plan -> Change -> Review -> Gate -> Release Evidence
   ```
 
-- Create or update anchors before claiming completion.
+- Do not enter the Change stage until the required pre-change anchors exist and the plan is confirmed.
+- If any required pre-change anchor was skipped, stop and backfill it before continuing. If the missing anchor cannot be created from available context, ask the user before continuing.
 - Never claim a gate passed without evidence.
 - Never claim benchmark, release, security, or production readiness from local-only or cached-only gates.
 - Ask for explicit approval before live benchmarks, paid API calls, production-impacting operations, external-service writes, or credential access.

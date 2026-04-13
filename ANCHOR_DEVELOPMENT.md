@@ -19,12 +19,14 @@ When this document applies, the agent must:
 
 1. Classify the task risk before choosing a workflow.
 2. Keep Tier 0 and Tier 1 work lightweight.
-3. For Tier 2 and Tier 3 work, create or update anchors before claiming completion.
-4. Never claim a gate passed without evidence.
-5. Never claim benchmark, release, security, or production readiness from local-only or cached-only gates.
-6. Ask for explicit approval before live benchmarks, paid API calls, production-impacting operations, external-service writes, or credential access.
-7. Use the smallest workflow that gives verifiable evidence.
-8. Before finishing, report:
+3. For Tier 2 and Tier 3 work, create or update Intent, Design, and Planned Implementation anchors before entering the Change stage.
+4. For Tier 2 and Tier 3 work, get user confirmation on the planned implementation anchor before entering the Change stage.
+5. Never claim a gate passed without evidence.
+6. Never claim benchmark, release, security, or production readiness from local-only or cached-only gates.
+7. Stop and backfill missing Tier 2 or Tier 3 pre-change anchors before continuing when they were skipped.
+8. Ask for explicit approval before live benchmarks, paid API calls, production-impacting operations, external-service writes, or credential access.
+9. Use the smallest workflow that gives verifiable evidence.
+10. Before finishing, report:
    - Risk tier
    - Anchors used or created
    - Files changed
@@ -593,7 +595,7 @@ Cost record template:
 
 - Intent anchor exists.
 - Design anchor exists.
-- Planned implementation anchor exists when work spans multiple components.
+- Planned implementation anchor exists.
 - Change anchors exist.
 - Review anchor exists or accepted-risk is recorded.
 - Applicable local and cached gates pass.
