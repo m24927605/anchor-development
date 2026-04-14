@@ -22,20 +22,27 @@ For Tier 0 and Tier 1:
 
 For Tier 2 and Tier 3:
 
-- STOP. Before writing or editing code, read `docs/ANCHOR_DEVELOPMENT.md`.
-- Create or update these anchors before starting implementation:
-  - Intent anchor with problem, motivation, scope, and acceptance criteria.
-  - Design anchor with approach, affected components, risks, and trade-offs.
-  - Planned implementation anchor with the logical change sequence, expected files, review focus, and gate for each change.
-- Get user confirmation on the planned implementation anchor before entering the Change stage.
+- HARD GATES. Do not skip, merge, or reorder these gates.
+- STOP. Before creating any non-anchor deliverable, read `docs/ANCHOR_DEVELOPMENT.md`.
+- Gate 1: Risk classification -> Intent anchor.
+  - Create or update the Intent anchor with problem, motivation, scope, and acceptance criteria.
+  - Show the Intent anchor to the user.
+  - Do not start Design, Plan, Change, or non-anchor deliverables until the user confirms the Intent anchor.
+- Gate 2: Intent confirmation -> Design anchor.
+  - Create or update the Design anchor with approach, affected components, risks, and trade-offs.
+  - Show the Design anchor to the user.
+  - Do not start Plan, Change, or non-anchor deliverables until the user confirms the Design anchor.
+- Gate 3: Design confirmation -> Planned Implementation anchor.
+  - Create or update the Planned Implementation anchor with the logical change sequence, expected files, review focus, and gate for each change.
+  - Show the Planned Implementation anchor to the user.
+  - Do not start Change or non-anchor deliverables until the user confirms the Planned Implementation anchor.
 - Use the full anchor chain:
 
   ```text
   Intent -> Design -> Plan -> Change -> Review -> Gate -> Release Evidence
   ```
 
-- Do not enter the Change stage until the required pre-change anchors exist and the plan is confirmed.
-- If any required pre-change anchor was skipped, stop and backfill it before continuing. If the missing anchor cannot be created from available context, ask the user before continuing.
+- If any required gate was skipped, stop, report the skipped gate, backfill the missing anchor, and ask for user confirmation before continuing.
 - Never claim a gate passed without evidence.
 - Never claim benchmark, release, security, or production readiness from local-only or cached-only gates.
 - Ask for explicit approval before live benchmarks, paid API calls, production-impacting operations, external-service writes, or credential access.

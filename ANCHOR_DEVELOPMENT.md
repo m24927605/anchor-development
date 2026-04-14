@@ -6,7 +6,7 @@ It makes important decisions, changes, reviews, and verification results traceab
 The core idea:
 
 ```text
-Intent -> Design -> Change -> Review -> Gate -> Release Evidence
+Intent -> Design -> Plan -> Change -> Review -> Gate -> Release Evidence
 ```
 
 Every high-risk claim should point to a verifiable artifact. The artifact can be a Git commit, pull request, issue, design document, CI run, notebook checksum, benchmark report, release note, or task note.
@@ -19,11 +19,11 @@ When this document applies, the agent must:
 
 1. Classify the task risk before choosing a workflow.
 2. Keep Tier 0 and Tier 1 work lightweight.
-3. For Tier 2 and Tier 3 work, create or update Intent, Design, and Planned Implementation anchors before entering the Change stage.
-4. For Tier 2 and Tier 3 work, get user confirmation on the planned implementation anchor before entering the Change stage.
+3. For Tier 2 and Tier 3 work, create or update pre-change anchors one gate at a time: Intent, then Design, then Planned Implementation.
+4. For Tier 2 and Tier 3 work, get user confirmation after each pre-change gate before starting the next gate.
 5. Never claim a gate passed without evidence.
 6. Never claim benchmark, release, security, or production readiness from local-only or cached-only gates.
-7. Stop and backfill missing Tier 2 or Tier 3 pre-change anchors before continuing when they were skipped.
+7. Stop, report the skipped gate, and backfill missing Tier 2 or Tier 3 pre-change anchors before continuing when they were skipped.
 8. Ask for explicit approval before live benchmarks, paid API calls, production-impacting operations, external-service writes, or credential access.
 9. Use the smallest workflow that gives verifiable evidence.
 10. Before finishing, report:
@@ -533,6 +533,47 @@ Rules:
 - Worker agents should not modify the plan unless assigned to planning.
 - Worker agents should not execute live benchmarks unless explicitly authorized.
 - Agent output is not evidence unless it points to files, tests, logs, or other verifiable artifacts.
+
+### Claude Code Hook Adapter
+
+Use Claude Code hooks when text instructions need runtime enforcement.
+
+Use:
+
+- `PreToolUse` hook for `Write`, `Edit`, and `MultiEdit` to block non-anchor file changes until Tier 2 or Tier 3 pre-change gates are confirmed.
+- `.anchor-development/gates.json` as a project-local gate state file.
+- `docs/anchors/` or the project-selected anchor directory for Intent, Design, and Planned Implementation anchors.
+
+Gate state example:
+
+```json
+{
+  "risk_tier": "Tier 2",
+  "intent": {
+    "anchor": "docs/anchors/01-intent.md",
+    "confirmed_by": "user",
+    "confirmed_at": "2026-04-14T10:00:00+08:00"
+  },
+  "design": {
+    "anchor": "docs/anchors/02-design.md",
+    "confirmed_by": "user",
+    "confirmed_at": "2026-04-14T10:05:00+08:00"
+  },
+  "plan": {
+    "anchor": "docs/anchors/03-plan.md",
+    "confirmed_by": "user",
+    "confirmed_at": "2026-04-14T10:10:00+08:00"
+  }
+}
+```
+
+Rules:
+
+- Hooks are enforcement adapters, not a replacement for the loader or anchor content.
+- Allow writes to anchor files and gate state files while gates are being established.
+- Block non-anchor writes for Tier 2 and Tier 3 until Intent, Design, and Planned Implementation anchors are confirmed.
+- The hook must fail closed when the gate state file says the task is Tier 2 or Tier 3 but required confirmations are missing.
+- The hook cannot infer task risk by itself. The agent must record the risk tier when classification is complete.
 
 ### Design Tool Adapter
 

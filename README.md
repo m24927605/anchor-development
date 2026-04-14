@@ -7,7 +7,7 @@ Put it in a project, add the right loader for your AI coding tool, and let the a
 The core chain:
 
 ```text
-Intent -> Design -> Change -> Review -> Gate -> Release Evidence
+Intent -> Design -> Plan -> Change -> Review -> Gate -> Release Evidence
 ```
 
 Small changes stay small. High-risk changes get traceability, review, gate, benchmark, and cost-control evidence.
@@ -32,12 +32,17 @@ Please do the following:
    - If this project uses Cursor, fetch `loaders/cursor-rules.md` from the source repository and copy it to the project's Cursor rules location, such as `.cursorrules` or the configured project rules file.
    - If more than one agent tool is used, add each relevant loader.
 
-3. After setup, verify that:
+3. If this project uses Claude Code and needs runtime enforcement, install the optional Claude Code hook adapter:
+   - Copy `adapters/claude-code/settings.json` into this project as `.claude/settings.json`, or merge its hook into an existing `.claude/settings.json`.
+   - Copy `adapters/claude-code/check_anchor_gates.py` into this project as `scripts/check_anchor_gates.py`.
+
+4. After setup, verify that:
    - `docs/ANCHOR_DEVELOPMENT.md` exists.
    - The relevant loader file exists.
    - The loader tells the agent to classify task risk first.
    - The loader only applies the full Anchor Development process for Tier 2 or Tier 3 work.
-   - The loader gates Tier 2 and Tier 3 implementation on Intent, Design, and Planned Implementation anchors before code changes begin.
+   - The loader gates Tier 2 and Tier 3 work on sequential Intent, Design, and Planned Implementation confirmations before non-anchor deliverables begin.
+   - If the Claude Code hook adapter was installed, `.claude/settings.json` and `scripts/check_anchor_gates.py` exist.
    - Tier 0 and Tier 1 work remains lightweight.
 
 Do not overwrite existing project instruction files blindly. If `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, or equivalent instruction files already exist, merge the Anchor Development loader into them while preserving existing project rules.
@@ -51,6 +56,10 @@ Report the files changed and any merge decisions you made.
 anchor-development/
   README.md
   ANCHOR_DEVELOPMENT.md
+  adapters/
+    claude-code/
+      settings.json
+      check_anchor_gates.py
   loaders/
     CLAUDE.md
     AGENTS.md
@@ -64,7 +73,7 @@ The loader tells the agent to:
 1. Classify the task risk.
 2. Keep Tier 0 and Tier 1 work lightweight.
 3. Treat `docs/ANCHOR_DEVELOPMENT.md` as a required execution contract for Tier 2 or Tier 3 work.
-4. Stop before Tier 2 or Tier 3 code changes until Intent, Design, and Planned Implementation anchors exist and the plan is confirmed.
+4. Stop before Tier 2 or Tier 3 non-anchor deliverables until Intent, Design, and Planned Implementation anchors are each confirmed in sequence.
 5. Use the smallest workflow that gives verifiable evidence.
 6. State what changed and what was verified before finishing.
 
@@ -74,5 +83,13 @@ The loader tells the agent to:
 |------|---------|----------------|
 | Tier 0 | Trivial edits | Do not load the full spec. Make the change and verify if relevant. |
 | Tier 1 | Normal development | Keep it lightweight. Use intent, change, and local verification anchors. |
-| Tier 2 | High-risk changes | Stop before code changes, read `docs/ANCHOR_DEVELOPMENT.md`, and create Intent, Design, and Planned Implementation anchors before entering Change. |
-| Tier 3 | Release, benchmark, or production-impacting changes | Stop before code changes, create the full anchor chain, and include release, benchmark, and cost-control evidence. |
+| Tier 2 | High-risk changes | Stop before non-anchor deliverables, read `docs/ANCHOR_DEVELOPMENT.md`, and get sequential confirmation for Intent, Design, and Planned Implementation before entering Change. |
+| Tier 3 | Release, benchmark, or production-impacting changes | Stop before non-anchor deliverables, create the full anchor chain, and include release, benchmark, and cost-control evidence. |
+
+## Claude Code Runtime Enforcement
+
+For Claude Code projects, the loader can be paired with a `PreToolUse` hook that blocks `Write`, `Edit`, and `MultiEdit` until Tier 2 or Tier 3 pre-change gates are confirmed.
+
+Copy `adapters/claude-code/settings.json` into the project as `.claude/settings.json`, and copy `adapters/claude-code/check_anchor_gates.py` into a project script path such as `scripts/check_anchor_gates.py`.
+
+The adapter expects a project gate state file at `.anchor-development/gates.json` by default. The file records the risk tier and the confirmed Intent, Design, and Planned Implementation anchors. If that file marks the task as Tier 2 or Tier 3 and confirmations are missing, non-anchor writes are blocked.
