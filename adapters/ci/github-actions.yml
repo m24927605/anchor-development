@@ -1,0 +1,19 @@
+name: Anchor Check
+
+on:
+  pull_request:
+
+jobs:
+  anchor-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate anchor manifest and diff scope
+        run: |
+          python3 adapters/ci/anchor_check.py \
+            --manifest .anchor/current.json \
+            --base origin/${{ github.base_ref }} \
+            --head HEAD

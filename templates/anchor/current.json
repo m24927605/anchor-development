@@ -1,0 +1,34 @@
+{
+  "anchor_id": "AM-example-001",
+  "status": "preflight_passed",
+  "risk_tier": "Tier 2",
+  "title": "Example anchored change",
+  "intent_anchor": "docs/anchors/01-intent.md",
+  "design_anchor": "docs/anchors/02-design.md",
+  "plan_anchor": "docs/anchors/03-plan.md",
+  "confirmed_gates": {
+    "intent": true,
+    "design": true,
+    "plan": true
+  },
+  "allowed_files": [
+    "src/**",
+    "tests/**",
+    "docs/anchors/**"
+  ],
+  "blocked_files": [
+    "infra/**",
+    ".github/workflows/**"
+  ],
+  "required_checks": [
+    "pytest"
+  ],
+  "validation_evidence": [
+    {
+      "check": "pytest",
+      "status": "passed",
+      "evidence": "local run or CI job URL"
+    }
+  ],
+  "waivers": []
+}

@@ -13,6 +13,26 @@ Every high-risk claim should point to a verifiable artifact. The artifact can be
 
 Anchor Development is not a project management tool or a Git convention. It is a runtime behavior contract for AI coding agents, with a portable traceability model that can be adapted to different development processes.
 
+## Enforcement Model
+
+Anchor Development has three enforcement levels:
+
+| Level | Mechanism | What It Prevents | Limit |
+|-------|-----------|------------------|-------|
+| Advisory | Loader files, prompt rules, completion reports | Accidental process drift by cooperative agents | Agents with write tools can still bypass it |
+| Guarded | Local hooks, preflight checks, write wrappers, `anchor_check.py` | Common local bypasses and out-of-scope edits | Unrestricted shell or `--no-verify` can still bypass it |
+| Enforced | CI required checks, branch protection, controlled write tools, release gates | Unanchored changes from being merged or released | Requires repository or platform configuration |
+
+Prompt instructions alone are not an enforcement boundary. If an agent can write files, run mutating shell commands, commit, push, or merge without an anchor-aware gate, the agent can skip Anchor Development.
+
+For strong enforcement, projects should pair this specification with:
+
+- A machine-readable active anchor manifest.
+- A preflight check before editing.
+- Diff validation after editing.
+- Required CI checks.
+- Branch protection or release protection that the agent cannot bypass.
+
 ## Agent Execution Contract
 
 When this document applies, the agent must:
@@ -294,6 +314,46 @@ Rules:
 - Cross-package work should be split by ownership boundary when practical.
 - If the plan changes materially, update the plan anchor.
 
+### Machine-Readable Active Anchor
+
+Use a machine-readable active anchor when a project needs local hooks, CI checks, or write wrappers.
+
+Default location:
+
+```text
+.anchor/current.json
+```
+
+Minimum fields:
+
+```json
+{
+  "anchor_id": "AM-example-001",
+  "status": "preflight_passed",
+  "risk_tier": "Tier 2",
+  "intent_anchor": "docs/anchors/01-intent.md",
+  "design_anchor": "docs/anchors/02-design.md",
+  "plan_anchor": "docs/anchors/03-plan.md",
+  "confirmed_gates": {
+    "intent": true,
+    "design": true,
+    "plan": true
+  },
+  "allowed_files": ["src/**", "tests/**"],
+  "blocked_files": ["infra/**"],
+  "required_checks": ["pytest"],
+  "validation_evidence": []
+}
+```
+
+Rules:
+
+- `allowed_files` defines the maximum diff scope for the active anchor.
+- `blocked_files` overrides `allowed_files`.
+- Tier 2 and Tier 3 work should not enter Change until `confirmed_gates.intent`, `confirmed_gates.design`, and `confirmed_gates.plan` are all true.
+- Required checks need evidence or an explicit waiver before completion.
+- The manifest is not sufficient by itself; it must be checked by a hook, CI job, write wrapper, or release gate.
+
 ### Change Anchor
 
 Captures the actual implementation.
@@ -483,6 +543,7 @@ Avoid:
 Use:
 
 - CI run URL as gate anchor
+- `anchor_check.py` or equivalent policy check as required CI gate
 - Workflow name and commit SHA as reproducibility anchor
 - Deployment ID as release anchor
 - Environment name as scope anchor
@@ -494,6 +555,15 @@ Required for Tier 3:
 - Gate status
 - Approver when manual approval is required
 - Rollback reference
+
+Recommended for enforced mode:
+
+- Active anchor manifest exists.
+- Changed files are covered by `allowed_files`.
+- No changed file matches `blocked_files`.
+- Required gates are confirmed.
+- Required checks have evidence or a waiver.
+- Target branch requires the anchor check before merge.
 
 ### Notebook and Experiment Adapter
 
