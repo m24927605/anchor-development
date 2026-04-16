@@ -88,13 +88,16 @@ Please do the following without overwriting unrelated project rules:
 
 5. To upgrade to Enforced mode, install CI enforcement:
    - Copy `templates/anchor/current.json` to `.anchor/current.json` and customize it.
+   - Copy `templates/git/commit-message.txt` into the project, or merge its fields into the project's existing commit template.
    - Copy `adapters/ci/anchor_check.py` into the project.
    - Copy or adapt `adapters/ci/github-actions.yml` to `.github/workflows/anchor-check.yml`.
+   - Ensure the CI command uses `--validate-commits` when Tier 2 and Tier 3 commit navigation metadata should be enforced.
    - Configure branch protection so the anchor check is required before merge.
 
 6. Verify:
    - `python3 adapters/ci/anchor_check.py --manifest .anchor/current.json --manifest-only` passes, adjusting the path if the script is copied elsewhere.
-   - CI runs the anchor check against pull request diffs.
+   - CI runs the anchor check against pull request diffs with `--validate-commits` when commit metadata is required.
+   - Tier 2 and Tier 3 commits include `Anchor`, `Source`, `Plan-Item`, `Keywords`, and `Gate`.
    - The project can state whether it is using Advisory, Guarded, or Enforced mode.
 
 7. Report:
@@ -108,8 +111,9 @@ Minimal upgrade path:
 
 1. Update `docs/ANCHOR_DEVELOPMENT.md` and the relevant loader for Advisory mode.
 2. Add `.anchor/current.json` and `anchor_check.py` for machine-readable validation.
-3. Add the CI workflow and branch protection for Enforced mode.
-4. Add the Claude Code hook adapter for local Guarded mode when using Claude Code.
+3. Add `templates/git/commit-message.txt` or equivalent commit metadata rules.
+4. Add the CI workflow with `--validate-commits` and branch protection for Enforced mode.
+5. Add the Claude Code hook adapter for local Guarded mode when using Claude Code.
 
 ## Remove From Existing Projects
 
@@ -141,6 +145,7 @@ Please do the following carefully and do not remove unrelated project rules:
    - Delete `.anchor/current.json` or `.anchor/` if it is only used for Anchor Development.
    - Delete `adapters/ci/anchor_check.py` or the copied project path for `anchor_check.py`.
    - Delete `.github/workflows/anchor-check.yml` or remove the Anchor Development job from the workflow that contains it.
+   - Delete the copied commit message template or remove Anchor Development fields from the project's commit template.
 
 5. Update repository settings manually if Enforced mode was enabled:
    - Remove the anchor check from required status checks.
@@ -151,12 +156,14 @@ Please do the following carefully and do not remove unrelated project rules:
    - `docs/anchors/**`
    - Anchor IDs in PR templates or commit templates
    - Anchor references in issue templates or release templates
+   - Commit metadata rules that require `Anchor`, `Source`, `Plan-Item`, `Keywords`, or `Gate`
 
 7. Verify:
    - No project instruction file still tells agents to use Anchor Development.
    - No CI workflow references `anchor_check.py`.
    - No required branch protection check references Anchor Development.
    - No local hook references `check_anchor_gates.py`.
+   - No commit template still requires Anchor Development metadata.
 
 8. Report:
    - Files deleted.
@@ -171,7 +178,8 @@ Minimal removal path:
 2. Remove Anchor Development sections from `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, or equivalent instruction files.
 3. Remove Claude Code hooks and local gate state if installed.
 4. Remove `.anchor/current.json`, `anchor_check.py`, and CI workflow if installed.
-5. Remove the anchor check from required branch protection checks.
+5. Remove Anchor Development fields from commit templates if installed.
+6. Remove the anchor check from required branch protection checks.
 
 ## Files
 
