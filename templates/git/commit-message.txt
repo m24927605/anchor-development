@@ -1,0 +1,10 @@
+<type>(<scope>): <imperative one-line summary>
+
+Why:
+<one or two lines explaining why this logical change exists>
+
+Anchor: <intent-design-plan-ticket-or-pr-anchor>
+Source: <document-path>#<stable-heading-id-or-heading-slug>
+Plan-Item: <number-or-scope>
+Keywords: <keyword-1>, <keyword-2>, <keyword-3>
+Gate: <test-command-ci-run-or-waiver>

@@ -189,6 +189,8 @@ anchor-development/
   templates/
     anchor/
       current.json
+    git/
+      commit-message.txt
   loaders/
     CLAUDE.md
     AGENTS.md
@@ -252,6 +254,7 @@ It validates:
 - Changed files are covered by `allowed_files`.
 - Changed files do not match `blocked_files`.
 - Required checks have evidence or a waiver.
+- Tier 2 and Tier 3 commit messages include navigation metadata when `--validate-commits` is used.
 
 Example:
 
@@ -259,7 +262,28 @@ Example:
 python3 adapters/ci/anchor_check.py \
   --manifest .anchor/current.json \
   --base origin/main \
-  --head HEAD
+  --head HEAD \
+  --validate-commits
 ```
 
 Use `templates/anchor/current.json` as the starting manifest.
+
+## Commit Navigation Index
+
+For Tier 2 and Tier 3, commit messages should help AI agents and human developers locate the source of truth without scanning the whole repository.
+
+Use:
+
+```text
+templates/git/commit-message.txt
+```
+
+Required metadata:
+
+- `Anchor`: intent, design, plan, ticket, or PR anchor.
+- `Source`: document path plus stable heading id or heading slug.
+- `Plan-Item`: planned implementation row or scope.
+- `Keywords`: 3 to 8 stable search terms.
+- `Gate`: validation command, CI run, or waiver.
+
+The commit message is a navigation index, not the full design record.

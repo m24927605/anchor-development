@@ -3,7 +3,8 @@
 
 This script intentionally avoids third-party dependencies so projects can copy
 it into CI without packaging work. It validates a machine-readable anchor
-manifest and verifies that changed files are covered by the anchor scope.
+manifest, verifies that changed files are covered by the anchor scope, and can
+validate commit messages as navigation indexes.
 """
 
 import argparse
@@ -27,6 +28,7 @@ REQUIRED_FIELDS = (
 
 ACTIVE_STATUSES = {"active", "preflight_passed", "editing", "diff_validated", "tests_validated"}
 REQUIRED_GATES = ("intent", "design", "plan")
+REQUIRED_COMMIT_FIELDS = ("Anchor", "Source", "Plan-Item", "Keywords", "Gate")
 
 
 def fail(message):
@@ -78,6 +80,115 @@ def changed_files_from_git(base, head):
 
 def changed_files_from_file(path):
     return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def commits_from_git(base, head):
+    proc = subprocess.run(
+        ["git", "log", "--format=%H%x00%B%x00END%x00", f"{base}..{head}"],
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    if proc.returncode != 0:
+        raise ValueError(proc.stderr.strip() or "git log failed")
+
+    parts = proc.stdout.split("\x00")
+    commits = []
+    index = 0
+    while index + 2 < len(parts):
+        commit_hash = parts[index].strip()
+        message = parts[index + 1].strip()
+        marker = parts[index + 2].strip()
+        if commit_hash and marker == "END":
+            commits.append((commit_hash, message))
+        index += 3
+    return commits
+
+
+def commits_from_file(path):
+    raw = path.read_text(encoding="utf-8")
+    messages = [item.strip() for item in raw.split("\n---COMMIT---\n") if item.strip()]
+    return [(f"file:{index}", message) for index, message in enumerate(messages, start=1)]
+
+
+def parse_commit_fields(message):
+    fields = {}
+    for line in message.splitlines():
+        if ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        key = key.strip()
+        value = value.strip()
+        if key in REQUIRED_COMMIT_FIELDS and value:
+            fields[key] = value
+    return fields
+
+
+def slugify_heading(text):
+    slug_chars = []
+    previous_dash = False
+    for char in text.strip().lower():
+        if char.isalnum():
+            slug_chars.append(char)
+            previous_dash = False
+        elif char in {" ", "-", "_"} and not previous_dash:
+            slug_chars.append("-")
+            previous_dash = True
+    return "".join(slug_chars).strip("-")
+
+
+def source_reference_exists(source):
+    if "#" not in source:
+        return False, "Source must include a document path and heading fragment"
+
+    path_text, fragment = source.split("#", 1)
+    path = Path(path_text)
+    fragment = fragment.strip()
+    if not path_text.strip() or not fragment:
+        return False, "Source must include a document path and heading fragment"
+    if not path.exists():
+        return False, f"Source file does not exist: {path}"
+
+    text = path.read_text(encoding="utf-8")
+    html_id = f'id="{fragment}"'
+    if html_id in text or f"id='{fragment}'" in text:
+        return True, ""
+
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("#"):
+            continue
+        heading_text = stripped.lstrip("#").strip()
+        if "{#" in heading_text and heading_text.endswith("}"):
+            explicit = heading_text.rsplit("{#", 1)[1][:-1].strip()
+            heading_text = heading_text.rsplit("{#", 1)[0].strip()
+            if explicit == fragment:
+                return True, ""
+        if slugify_heading(heading_text) == fragment:
+            return True, ""
+
+    return False, f"Source heading fragment not found: {source}"
+
+
+def validate_commit_messages(commits):
+    errors = []
+    for commit_hash, message in commits:
+        fields = parse_commit_fields(message)
+        missing = [field for field in REQUIRED_COMMIT_FIELDS if field not in fields]
+        if missing:
+            errors.append(f"{commit_hash}: missing commit fields: {', '.join(missing)}")
+            continue
+
+        keywords = [item.strip() for item in fields["Keywords"].split(",") if item.strip()]
+        if len(keywords) < 3 or len(keywords) > 8:
+            errors.append(f"{commit_hash}: Keywords must contain 3 to 8 comma-separated terms")
+
+        ok, reason = source_reference_exists(fields["Source"])
+        if not ok:
+            errors.append(f"{commit_hash}: {reason}")
+
+    return errors
 
 
 def validate_manifest(manifest):
@@ -157,6 +268,8 @@ def parse_args():
     parser.add_argument("--base", help="Base git ref for diff validation.")
     parser.add_argument("--head", default="HEAD", help="Head git ref for diff validation.")
     parser.add_argument("--changed-files", help="File containing newline-delimited changed paths.")
+    parser.add_argument("--commit-messages", help="File containing commit messages separated by ---COMMIT--- lines.")
+    parser.add_argument("--validate-commits", action="store_true", help="Validate commit messages in the git range.")
     parser.add_argument("--manifest-only", action="store_true", help="Validate only the manifest.")
     return parser.parse_args()
 
@@ -183,6 +296,18 @@ def main():
         except ValueError as exc:
             return fail(str(exc))
         errors.extend(validate_changed_files(manifest, changed_files))
+
+    if args.validate_commits or args.commit_messages:
+        try:
+            if args.commit_messages:
+                commits = commits_from_file(Path(args.commit_messages))
+            elif args.base:
+                commits = commits_from_git(args.base, args.head)
+            else:
+                return fail("provide --base or --commit-messages when using --validate-commits")
+        except ValueError as exc:
+            return fail(str(exc))
+        errors.extend(validate_commit_messages(commits))
 
     if errors:
         for error in errors:

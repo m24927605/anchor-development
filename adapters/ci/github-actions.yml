@@ -16,4 +16,5 @@ jobs:
           python3 adapters/ci/anchor_check.py \
             --manifest .anchor/current.json \
             --base origin/${{ github.base_ref }} \
-            --head HEAD
+            --head HEAD \
+            --validate-commits

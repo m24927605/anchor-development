@@ -368,14 +368,45 @@ Examples:
 - Migration script checksum
 - Agent task result
 
-Recommended Git commit format for Tier 2 and Tier 3:
+For Tier 2 and Tier 3, each Git commit message should act as a navigation index into the relevant anchors and source documentation. Do not copy long design content into the commit message; point to the stable place where that content lives.
+
+Required Git commit format for Tier 2 and Tier 3:
 
 ```text
 <type>(<scope>): <imperative one-line summary>
 
-<one or two lines explaining why>
-Anchor: <design-or-ticket-reference>
-Keywords: <searchable terms>
+Why:
+<one or two lines explaining why this logical change exists>
+
+Anchor: <intent-design-plan-ticket-or-pr-anchor>
+Source: <document-path>#<stable-heading-id-or-heading-slug>
+Plan-Item: <number-or-scope>
+Keywords: <keyword-1>, <keyword-2>, <keyword-3>
+Gate: <test-command-ci-run-or-waiver>
+```
+
+Rules:
+
+- `Anchor` points to the intent, design, plan, ticket, or PR anchor for the change.
+- `Source` points to the source document section that justifies the implementation.
+- `Plan-Item` maps the commit to a planned implementation row or scope.
+- `Keywords` should use stable terms from headings, schema fields, command names, adapter names, or domain terms.
+- `Gate` records the validation command, CI run, or accepted waiver for this logical change.
+- Use 3 to 8 keywords. Avoid generic terms such as `fix`, `update`, `change`, or `misc`.
+
+Example:
+
+```text
+feat(ci): validate anchor-scoped diffs
+
+Why:
+Block unanchored file changes at the repository boundary.
+
+Anchor: docs/anchors/2026-04-15-enforced-anchor-management-design.md
+Source: ANCHOR_DEVELOPMENT.md#machine-readable-active-anchor
+Plan-Item: 3
+Keywords: active anchor, allowed_files, blocked_files, anchor_check.py
+Gate: python3 adapters/ci/anchor_check.py --manifest templates/anchor/current.json --manifest-only
 ```
 
 Types:
