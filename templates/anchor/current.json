@@ -20,6 +20,38 @@
     "infra/**",
     ".github/workflows/**"
   ],
+  "agents": [
+    {
+      "agent_id": "worker-src",
+      "role": "worker",
+      "assignment_anchor": "docs/anchors/03-plan.md#planned-implementation",
+      "plan_items": ["1"],
+      "allowed_files": [
+        "src/**"
+      ],
+      "blocked_files": [
+        "infra/**"
+      ],
+      "required_checks": [
+        "pytest"
+      ],
+      "status": "active"
+    },
+    {
+      "agent_id": "worker-tests",
+      "role": "worker",
+      "assignment_anchor": "docs/anchors/03-plan.md#planned-implementation",
+      "plan_items": ["2"],
+      "allowed_files": [
+        "tests/**"
+      ],
+      "blocked_files": [],
+      "required_checks": [
+        "pytest"
+      ],
+      "status": "active"
+    }
+  ],
   "required_checks": [
     "pytest"
   ],

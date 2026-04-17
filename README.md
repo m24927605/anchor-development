@@ -32,9 +32,15 @@ Please do the following:
    - If this project uses Cursor, fetch `loaders/cursor-rules.md` from the source repository and copy it to the project's Cursor rules location, such as `.cursorrules` or the configured project rules file.
    - If more than one agent tool is used, add each relevant loader.
 
-3. If this project uses Claude Code and needs runtime enforcement, install the optional Claude Code hook adapter:
+3. Install local Guarded enforcement by default where supported:
+   - Install the Git hook adapter:
+     - Copy `adapters/git/pre-commit` to `.git/hooks/pre-commit`.
+     - Copy `adapters/git/commit-msg` to `.git/hooks/commit-msg`.
+     - Make both hook files executable.
+   - If this project uses Claude Code, install the Claude Code hook adapter.
    - Copy `adapters/claude-code/settings.json` into this project as `.claude/settings.json`, or merge its hook into an existing `.claude/settings.json`.
    - Copy `adapters/claude-code/check_anchor_gates.py` into this project as `scripts/check_anchor_gates.py`.
+   - If the project uses another agent tool and no local guard adapter exists, report that the default Guarded target could not be reached and ask whether the user wants Enforced CI setup or explicitly accepts `Not enforced`.
 
 4. If this project needs CI enforcement, install the optional CI adapter:
    - Copy `templates/anchor/current.json` into this project as `.anchor/current.json` and customize it for the active change.
@@ -52,9 +58,14 @@ Please do the following:
    - If the CI adapter was installed, `.anchor/current.json` and the required CI check exist.
    - Tier 0 and Tier 1 work remains lightweight.
 
+6. Determine the resulting enforcement status:
+   - Guarded: local hooks, preflight checks, write wrappers, or `anchor_check.py` are installed.
+   - Enforced: CI required checks, branch protection, controlled write tools, or release gates are configured.
+   - Not enforced: only loader files or prompt rules are installed. This is not a valid default; report it only when the user explicitly accepts no enforcement or no supported guard is available.
+
 Do not overwrite existing project instruction files blindly. If `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, or equivalent instruction files already exist, merge the Anchor Development loader into them while preserving existing project rules.
 
-Report the files changed and any merge decisions you made.
+Report the files changed, any merge decisions you made, the current enforcement status, and whether any manual platform setup is still needed. Then ask the user whether they want to adjust enforcement.
 ```
 
 ## Update Existing Projects
@@ -82,9 +93,14 @@ Please do the following without overwriting unrelated project rules:
    - Planned Implementation must be created and confirmed before Change.
    - No non-anchor deliverables may be created before the required gate confirmation.
 
-4. To upgrade from Advisory to Guarded mode, install local enforcement where supported:
+4. Preserve or restore Guarded mode by default:
+   - Install or update the Git hook adapter:
+     - Copy `adapters/git/pre-commit` to `.git/hooks/pre-commit`.
+     - Copy `adapters/git/commit-msg` to `.git/hooks/commit-msg`.
+     - Make both hook files executable.
    - For Claude Code, merge `adapters/claude-code/settings.json` into `.claude/settings.json`.
    - Copy `adapters/claude-code/check_anchor_gates.py` to `scripts/check_anchor_gates.py`.
+   - If the project uses another agent tool and no local guard adapter exists, report that the default Guarded target could not be reached and ask whether the user wants Enforced CI setup or explicitly accepts `Not enforced`.
 
 5. To upgrade to Enforced mode, install CI enforcement:
    - Copy `templates/anchor/current.json` to `.anchor/current.json` and customize it.
@@ -98,22 +114,29 @@ Please do the following without overwriting unrelated project rules:
    - `python3 adapters/ci/anchor_check.py --manifest .anchor/current.json --manifest-only` passes, adjusting the path if the script is copied elsewhere.
    - CI runs the anchor check against pull request diffs with `--validate-commits` when commit metadata is required.
    - Tier 2 and Tier 3 commits include `Anchor`, `Source`, `Plan-Item`, `Keywords`, and `Gate`.
-   - The project can state whether it is using Advisory, Guarded, or Enforced mode.
+   - The project can state whether it is Not enforced, Guarded, or Enforced.
 
-7. Report:
+7. Determine the resulting enforcement status:
+   - Guarded: local hooks, preflight checks, write wrappers, or `anchor_check.py` are installed.
+   - Enforced: CI required checks, branch protection, controlled write tools, or release gates are configured.
+   - Not enforced: only loader files or prompt rules are installed. This is not a valid default; report it only when the user explicitly accepts no enforcement or no supported guard is available.
+
+8. Report:
    - Files changed.
    - Existing project rules preserved.
-   - Enforcement mode after the update.
+   - Enforcement status after the update.
    - Any manual branch protection or CI setup still needed.
+
+Then ask the user whether they want to adjust enforcement.
 ```
 
 Minimal upgrade path:
 
-1. Update `docs/ANCHOR_DEVELOPMENT.md` and the relevant loader for Advisory mode.
-2. Add `.anchor/current.json` and `anchor_check.py` for machine-readable validation.
-3. Add `templates/git/commit-message.txt` or equivalent commit metadata rules.
-4. Add the CI workflow with `--validate-commits` and branch protection for Enforced mode.
-5. Add the Claude Code hook adapter for local Guarded mode when using Claude Code.
+1. Update `docs/ANCHOR_DEVELOPMENT.md` and the relevant loader so the project has the agent behavior contract.
+2. Add local Guarded enforcement where supported.
+3. Add `.anchor/current.json` and `anchor_check.py` for machine-readable validation.
+4. Add `templates/git/commit-message.txt` or equivalent commit metadata rules.
+5. Add the CI workflow with `--validate-commits` and branch protection for Enforced mode.
 
 ## Remove From Existing Projects
 
@@ -188,6 +211,9 @@ anchor-development/
   README.md
   ANCHOR_DEVELOPMENT.md
   adapters/
+    git/
+      pre-commit
+      commit-msg
     claude-code/
       settings.json
       check_anchor_gates.py
@@ -218,15 +244,18 @@ The loader tells the agent to:
 
 ## Enforcement Modes
 
-Anchor Development supports three modes:
+Anchor Development supports two enforcement modes:
 
 | Mode | Mechanism | Use When | Guarantee |
 |------|-----------|----------|-----------|
-| Advisory | Loader files and completion reports | You want agents to follow the process voluntarily | Does not prevent bypass |
 | Guarded | Local hooks, preflight checks, write wrappers | You want local feedback before files are changed | Blocks common mistakes, but unrestricted shell can bypass it |
 | Enforced | CI required checks and branch protection | You need unanchored changes blocked before merge or release | Prevents bypass at the repository boundary |
 
-If an AI agent has unrestricted write access, prompt rules alone cannot stop it from skipping Anchor Development. Strong enforcement requires a gate outside the agent, such as CI plus branch protection.
+Loader files and prompt rules are useful, but they are not an enforcement mode. If that is all a project has installed, report the project as `Not enforced`. If an AI agent has unrestricted write access, prompt rules alone cannot stop it from skipping Anchor Development. Strong enforcement requires a gate outside the agent, such as CI plus branch protection.
+
+The default installation and update target is `Guarded`. A loader-only setup is incomplete unless the user explicitly accepts `Not enforced` or no supported local guard is available.
+
+After installing or updating Anchor Development, the agent should report the current enforcement status and ask whether the user wants to adjust enforcement.
 
 ## Risk Tiers
 
@@ -236,6 +265,82 @@ If an AI agent has unrestricted write access, prompt rules alone cannot stop it 
 | Tier 1 | Normal development | Keep it lightweight. Use intent, change, and local verification anchors. |
 | Tier 2 | High-risk changes | Stop before non-anchor deliverables, read `docs/ANCHOR_DEVELOPMENT.md`, and get sequential confirmation for Intent, Design, and Planned Implementation before entering Change. |
 | Tier 3 | Release, benchmark, or production-impacting changes | Stop before non-anchor deliverables, create the full anchor chain, and include release, benchmark, and cost-control evidence. |
+
+## Git Hook Guarded Enforcement
+
+For local Guarded enforcement in any Git project, install the Git hook adapter:
+
+```bash
+cp adapters/git/pre-commit .git/hooks/pre-commit
+cp adapters/git/commit-msg .git/hooks/commit-msg
+chmod +x .git/hooks/pre-commit .git/hooks/commit-msg
+```
+
+The `pre-commit` hook validates `.anchor/current.json` and checks staged files against `allowed_files` and `blocked_files`.
+
+For multi-agent work, set `ANCHOR_AGENT_ID` for each agent so the hook also validates that agent's assigned scope:
+
+```bash
+ANCHOR_AGENT_ID=worker-src .git/hooks/pre-commit
+```
+
+The `commit-msg` hook validates the active manifest and, for Tier 2 and Tier 3 work, requires commit navigation metadata:
+
+- `Anchor`
+- `Source`
+- `Plan-Item`
+- `Keywords`
+- `Gate`
+
+Git hooks are Guarded enforcement. They block ordinary local commits, but `--no-verify` or unrestricted shell access can still bypass them. Use CI required checks and branch protection for Enforced mode.
+
+## Multi-Agent Parallel Development
+
+For parallel agents, define each agent in `.anchor/current.json` under `agents`. Each agent assignment should include:
+
+- `agent_id`
+- `role`
+- `assignment_anchor`
+- `plan_items`
+- `allowed_files`
+- `blocked_files`
+- `required_checks`
+- `status`
+
+Rules:
+
+- The main agent owns integration, conflict resolution, and final evidence.
+- Worker agents must use their assigned `agent_id` when running local hooks.
+- Worker agents may only change files covered by both the global manifest scope and their own agent scope.
+- Shared files should be rare and must be assigned deliberately in the planned implementation anchor.
+- Agent output is not evidence unless it points to files, test output, CI runs, review notes, or another verifiable artifact.
+
+Example local guard for one worker:
+
+```bash
+ANCHOR_AGENT_ID=worker-tests .git/hooks/pre-commit
+```
+
+CI should still run the global anchor check without `--agent`; that is the integration boundary for all agents combined.
+
+Example manifest fragment:
+
+```json
+{
+  "agents": [
+    {
+      "agent_id": "worker-src",
+      "role": "worker",
+      "assignment_anchor": "docs/anchors/03-plan.md#planned-implementation",
+      "plan_items": ["1"],
+      "allowed_files": ["src/**"],
+      "blocked_files": ["infra/**"],
+      "required_checks": ["pytest"],
+      "status": "active"
+    }
+  ]
+}
+```
 
 ## Claude Code Runtime Enforcement
 

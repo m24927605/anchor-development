@@ -15,15 +15,16 @@ Anchor Development is not a project management tool or a Git convention. It is a
 
 ## Enforcement Model
 
-Anchor Development has three enforcement levels:
+Anchor Development has two enforcement levels:
 
 | Level | Mechanism | What It Prevents | Limit |
 |-------|-----------|------------------|-------|
-| Advisory | Loader files, prompt rules, completion reports | Accidental process drift by cooperative agents | Agents with write tools can still bypass it |
 | Guarded | Local hooks, preflight checks, write wrappers, `anchor_check.py` | Common local bypasses and out-of-scope edits | Unrestricted shell or `--no-verify` can still bypass it |
 | Enforced | CI required checks, branch protection, controlled write tools, release gates | Unanchored changes from being merged or released | Requires repository or platform configuration |
 
-Prompt instructions alone are not an enforcement boundary. If an agent can write files, run mutating shell commands, commit, push, or merge without an anchor-aware gate, the agent can skip Anchor Development.
+Loader files and prompt instructions are the agent behavior contract, but they are not an enforcement level. A project with only loaders or prompt rules is not enforced yet. If an agent can write files, run mutating shell commands, commit, push, or merge without an anchor-aware gate, the agent can skip Anchor Development.
+
+The default installation and update target is `Guarded`. A loader-only setup is incomplete unless the user explicitly accepts `Not enforced` or no supported local guard is available.
 
 For strong enforcement, projects should pair this specification with:
 
@@ -52,6 +53,8 @@ When this document applies, the agent must:
    - Files changed
    - Verification run
    - Skipped gates and reasons
+11. After installing or updating Anchor Development, report the current enforcement status and ask whether the user wants to adjust enforcement.
+12. If installing or updating Anchor Development does not reach `Guarded` or `Enforced`, report why the default Guarded target was not reached and get explicit user acceptance before treating the setup as complete.
 
 ## Goals
 
@@ -350,6 +353,10 @@ Rules:
 
 - `allowed_files` defines the maximum diff scope for the active anchor.
 - `blocked_files` overrides `allowed_files`.
+- `agents` may define per-agent assignments for parallel work.
+- When `agents` is present, each worker agent should have an `agent_id`, `assignment_anchor`, `plan_items`, `allowed_files`, `blocked_files`, `required_checks`, and `status`.
+- Agent-level `allowed_files` narrows the global scope; it does not expand it.
+- Shared files should be listed only when the planned implementation anchor explains the shared ownership.
 - Tier 2 and Tier 3 work should not enter Change until `confirmed_gates.intent`, `confirmed_gates.design`, and `confirmed_gates.plan` are all true.
 - Required checks need evidence or an explicit waiver before completion.
 - The manifest is not sufficient by itself; it must be checked by a hook, CI job, write wrapper, or release gate.
@@ -520,18 +527,32 @@ Anchor Development should adapt to the tools in use. Do not force every tool to 
 Use:
 
 - Commit messages as change anchors
+- `pre-commit` hooks as local staged-diff gates
+- `commit-msg` hooks as local commit navigation gates
 - Branch names as task anchors
 - Tags as release anchors
 - `git log --grep` keywords for searchability
+
+For Guarded mode, install Git hooks that call `anchor_check.py`:
+
+- `pre-commit` should validate the active manifest and staged paths against `allowed_files` and `blocked_files`.
+- `commit-msg` should validate the active manifest and require Tier 2 or Tier 3 commit metadata.
+
+Git hooks are local guardrails. They do not replace CI required checks or branch protection because `--no-verify` and unrestricted shell access can bypass them.
 
 Recommended for Tier 2 and Tier 3:
 
 ```text
 feat(auth): lock account after repeated login failures
 
+Why:
 Prevents credential-stuffing attempts from continuing indefinitely.
-Anchor: docs/auth-login-lockout.md#design
-Keywords: auth-login-lockout failed-login-throttle
+
+Anchor: docs/auth-login-lockout.md
+Source: docs/auth-login-lockout.md#design
+Plan-Item: login-lockout
+Keywords: auth-login-lockout, failed-login-throttle, credential-stuffing
+Gate: pytest tests/auth/test_login_lockout.py
 ```
 
 ### Pull Request Adapter
@@ -630,7 +651,10 @@ Use:
 Rules:
 
 - Main agent owns integration and final decision.
+- Main agent must assign each parallel worker an `agent_id`, ownership scope, plan item, and expected gate before work begins.
+- Each worker agent must validate against its own manifest assignment before committing or reporting completion.
 - Worker agents should have disjoint ownership.
+- Shared ownership must be explicit in the planned implementation anchor and active manifest.
 - Worker agents should not modify the plan unless assigned to planning.
 - Worker agents should not execute live benchmarks unless explicitly authorized.
 - Agent output is not evidence unless it points to files, tests, logs, or other verifiable artifacts.

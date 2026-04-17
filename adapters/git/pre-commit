@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+manifest="${ANCHOR_MANIFEST:-.anchor/current.json}"
+checker="${ANCHOR_CHECKER:-adapters/ci/anchor_check.py}"
+
+if [ ! -f "$manifest" ]; then
+  echo "ANCHOR_HOOK_FAILED: missing active anchor manifest: $manifest" >&2
+  exit 1
+fi
+
+if [ ! -f "$checker" ]; then
+  echo "ANCHOR_HOOK_FAILED: missing anchor checker: $checker" >&2
+  exit 1
+fi
+
+if [ "${ANCHOR_AGENT_ID:-}" ]; then
+  python3 "$checker" --manifest "$manifest" --staged --agent "$ANCHOR_AGENT_ID"
+else
+  python3 "$checker" --manifest "$manifest" --staged
+fi

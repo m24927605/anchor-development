@@ -54,3 +54,7 @@ Before finishing any development task, report:
 - Files changed
 - Verification run
 - Skipped gates and reasons
+
+After installing or updating Anchor Development, also report the current enforcement status and ask whether the user wants to adjust enforcement.
+
+The default installation and update target is `Guarded`. If only loader files or prompt rules are installed, report `Not enforced` as an incomplete setup unless the user explicitly accepts it or no supported local guard is available.

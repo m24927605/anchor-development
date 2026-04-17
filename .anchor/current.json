@@ -1,0 +1,82 @@
+{
+  "anchor_id": "AD-2026-04-17-multi-agent-parallel",
+  "status": "tests_validated",
+  "risk_tier": "Tier 2",
+  "title": "Multi-agent parallel development",
+  "intent_anchor": "docs/anchors/2026-04-17-multi-agent-parallel-intent.md",
+  "design_anchor": "docs/anchors/2026-04-17-multi-agent-parallel-design.md",
+  "plan_anchor": "docs/anchors/2026-04-17-multi-agent-parallel-plan.md",
+  "confirmed_gates": {
+    "intent": true,
+    "design": true,
+    "plan": true
+  },
+  "allowed_files": [
+    ".anchor/current.json",
+    ".github/workflows/anchor-check.yml",
+    "ANCHOR_DEVELOPMENT.md",
+    "README.md",
+    "adapters/ci/anchor_check.py",
+    "adapters/git/**",
+    "templates/anchor/current.json",
+    "loaders/**",
+    "docs/anchors/2026-04-16-enforced-level-selection-*.md",
+    "docs/anchors/2026-04-17-remove-advisory-level-*.md",
+    "docs/anchors/2026-04-17-guarded-default-*.md",
+    "docs/anchors/2026-04-17-git-hook-guard-*.md",
+    "docs/anchors/2026-04-17-multi-agent-parallel-*.md"
+  ],
+  "agents": [
+    {
+      "agent_id": "docs-spec",
+      "role": "worker",
+      "assignment_anchor": "docs/anchors/2026-04-17-multi-agent-parallel-plan.md#planned-implementation-anchor-multi-agent-parallel-development",
+      "plan_items": ["4"],
+      "allowed_files": [
+        "README.md",
+        "ANCHOR_DEVELOPMENT.md",
+        "docs/anchors/2026-04-17-multi-agent-parallel-*.md"
+      ],
+      "blocked_files": [],
+      "required_checks": [
+        "python3 adapters/ci/anchor_check.py --manifest .anchor/current.json --manifest-only"
+      ],
+      "status": "active"
+    },
+    {
+      "agent_id": "adapter-manifest",
+      "role": "worker",
+      "assignment_anchor": "docs/anchors/2026-04-17-multi-agent-parallel-plan.md#planned-implementation-anchor-multi-agent-parallel-development",
+      "plan_items": ["1", "2", "3", "5"],
+      "allowed_files": [
+        ".anchor/current.json",
+        "adapters/ci/anchor_check.py",
+        "adapters/git/pre-commit",
+        "templates/anchor/current.json"
+      ],
+      "blocked_files": [],
+      "required_checks": [
+        "python3 adapters/ci/anchor_check.py --manifest .anchor/current.json --manifest-only"
+      ],
+      "status": "active"
+    }
+  ],
+  "blocked_files": [],
+  "required_checks": [
+    "python3 adapters/ci/anchor_check.py --manifest .anchor/current.json --manifest-only",
+    "GitHub branch protection requires anchor-check"
+  ],
+  "validation_evidence": [
+    {
+      "check": "python3 adapters/ci/anchor_check.py --manifest .anchor/current.json --manifest-only",
+      "status": "passed",
+      "evidence": "ANCHOR_CHECK_PASSED: AD-2026-04-17-multi-agent-parallel"
+    },
+    {
+      "check": "GitHub branch protection requires anchor-check",
+      "status": "passed",
+      "evidence": "gh api PUT repos/m24927605/anchor-development/branches/main/protection returned required_status_checks.contexts=[anchor-check], enforce_admins=true, required_pull_request_reviews.enabled"
+    }
+  ],
+  "waivers": []
+}

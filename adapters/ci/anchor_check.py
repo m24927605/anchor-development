@@ -29,6 +29,7 @@ REQUIRED_FIELDS = (
 ACTIVE_STATUSES = {"active", "preflight_passed", "editing", "diff_validated", "tests_validated"}
 REQUIRED_GATES = ("intent", "design", "plan")
 REQUIRED_COMMIT_FIELDS = ("Anchor", "Source", "Plan-Item", "Keywords", "Gate")
+AGENT_STATUSES = {"active", "blocked", "complete"}
 
 
 def fail(message):
@@ -75,6 +76,19 @@ def changed_files_from_git(base, head):
     )
     if proc.returncode != 0:
         raise ValueError(proc.stderr.strip() or "git diff failed")
+    return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+
+
+def changed_files_from_staged():
+    proc = subprocess.run(
+        ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMRT"],
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    if proc.returncode != 0:
+        raise ValueError(proc.stderr.strip() or "git diff --cached failed")
     return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
 
 
@@ -244,6 +258,48 @@ def validate_manifest(manifest):
         if check not in evidence_names and check not in waived_names:
             errors.append(f"required check lacks evidence or waiver: {check}")
 
+    agents = manifest.get("agents", [])
+    if agents and not isinstance(agents, list):
+        errors.append("agents must be a list when present")
+    elif isinstance(agents, list):
+        seen_agent_ids = set()
+        for index, agent in enumerate(agents, start=1):
+            if not isinstance(agent, dict):
+                errors.append(f"agents[{index}] must be an object")
+                continue
+
+            agent_id = str(agent.get("agent_id", "")).strip()
+            if not agent_id:
+                errors.append(f"agents[{index}] missing agent_id")
+            elif agent_id in seen_agent_ids:
+                errors.append(f"duplicate agent_id: {agent_id}")
+            else:
+                seen_agent_ids.add(agent_id)
+
+            assignment_anchor = str(agent.get("assignment_anchor", "")).strip()
+            if not assignment_anchor:
+                errors.append(f"agent {agent_id or index}: missing assignment_anchor")
+
+            agent_allowed = agent.get("allowed_files")
+            if not isinstance(agent_allowed, list) or not agent_allowed:
+                errors.append(f"agent {agent_id or index}: allowed_files must be a non-empty list")
+            elif not all(isinstance(item, str) and item.strip() for item in agent_allowed):
+                errors.append(f"agent {agent_id or index}: allowed_files entries must be non-empty strings")
+
+            agent_blocked = agent.get("blocked_files", [])
+            if agent_blocked and not isinstance(agent_blocked, list):
+                errors.append(f"agent {agent_id or index}: blocked_files must be a list when present")
+
+            agent_required_checks = agent.get("required_checks", [])
+            if agent_required_checks and not isinstance(agent_required_checks, list):
+                errors.append(f"agent {agent_id or index}: required_checks must be a list when present")
+
+            status_value = str(agent.get("status", "")).strip()
+            if status_value not in AGENT_STATUSES:
+                errors.append(
+                    f"agent {agent_id or index}: status must be one of {sorted(AGENT_STATUSES)}, got {status_value!r}"
+                )
+
     return errors
 
 
@@ -262,12 +318,40 @@ def validate_changed_files(manifest, changed_files):
     return errors
 
 
+def find_agent(manifest, agent_id):
+    agents = manifest.get("agents", [])
+    if not isinstance(agents, list):
+        return None
+    for agent in agents:
+        if isinstance(agent, dict) and str(agent.get("agent_id", "")).strip() == agent_id:
+            return agent
+    return None
+
+
+def validate_agent_changed_files(agent, changed_files):
+    allowed = agent.get("allowed_files") or []
+    blocked = agent.get("blocked_files") or []
+    agent_id = agent.get("agent_id")
+    errors = []
+
+    for path in changed_files:
+        normalized = normalize_path(path)
+        if matches_any(normalized, blocked):
+            errors.append(f"agent {agent_id}: blocked file changed: {normalized}")
+        elif not matches_any(normalized, allowed):
+            errors.append(f"agent {agent_id}: changed file outside agent scope: {normalized}")
+
+    return errors
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Validate Anchor Development manifest and diff scope.")
     parser.add_argument("--manifest", default=".anchor/current.json", help="Path to the active anchor manifest.")
     parser.add_argument("--base", help="Base git ref for diff validation.")
     parser.add_argument("--head", default="HEAD", help="Head git ref for diff validation.")
+    parser.add_argument("--staged", action="store_true", help="Validate staged git paths for pre-commit hooks.")
     parser.add_argument("--changed-files", help="File containing newline-delimited changed paths.")
+    parser.add_argument("--agent", help="Validate changed files against a specific manifest agents[].agent_id.")
     parser.add_argument("--commit-messages", help="File containing commit messages separated by ---COMMIT--- lines.")
     parser.add_argument("--validate-commits", action="store_true", help="Validate commit messages in the git range.")
     parser.add_argument("--manifest-only", action="store_true", help="Validate only the manifest.")
@@ -289,13 +373,25 @@ def main():
         try:
             if args.changed_files:
                 changed_files = changed_files_from_file(Path(args.changed_files))
+            elif args.staged:
+                changed_files = changed_files_from_staged()
             elif args.base:
                 changed_files = changed_files_from_git(args.base, args.head)
             else:
-                return fail("provide --base or --changed-files, or use --manifest-only")
+                return fail("provide --base, --staged, or --changed-files, or use --manifest-only")
         except ValueError as exc:
             return fail(str(exc))
         errors.extend(validate_changed_files(manifest, changed_files))
+        if args.agent:
+            agent = find_agent(manifest, args.agent)
+            if agent is None:
+                errors.append(f"agent not found in manifest: {args.agent}")
+            else:
+                errors.extend(validate_agent_changed_files(agent, changed_files))
+    elif args.agent:
+        agent = find_agent(manifest, args.agent)
+        if agent is None:
+            errors.append(f"agent not found in manifest: {args.agent}")
 
     if args.validate_commits or args.commit_messages:
         try:

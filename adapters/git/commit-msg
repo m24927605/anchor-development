@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+
+message_file="$1"
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+manifest="${ANCHOR_MANIFEST:-.anchor/current.json}"
+checker="${ANCHOR_CHECKER:-adapters/ci/anchor_check.py}"
+
+if [ ! -f "$manifest" ]; then
+  echo "ANCHOR_HOOK_FAILED: missing active anchor manifest: $manifest" >&2
+  exit 1
+fi
+
+if [ ! -f "$checker" ]; then
+  echo "ANCHOR_HOOK_FAILED: missing anchor checker: $checker" >&2
+  exit 1
+fi
+
+python3 "$checker" --manifest "$manifest" --manifest-only
+
+risk_tier="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("risk_tier", ""))' "$manifest")"
+
+case "$risk_tier" in
+  "Tier 2"|"Tier 3")
+    python3 "$checker" --manifest "$manifest" --manifest-only --commit-messages "$message_file"
+    ;;
+  *)
+    echo "ANCHOR_HOOK_PASSED: commit metadata validation skipped for $risk_tier"
+    ;;
+esac
